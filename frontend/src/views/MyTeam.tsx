@@ -38,17 +38,27 @@ const MyTeam: React.FC = () => {
   const { episodeId } = useEpisodeId();
   const queryClient = useQueryClient();
 
+  const [isLeaveModalOpen, setIsLeaveModalOpen] = useState<boolean>(false);
+
+  const teamData = useUserTeam({ episodeId });
+  const teamRatingHistory = useUserRatingHistory({ episodeId });
+
+  const teamInfoValues = useMemo<InfoFormInput>(
+    () => ({
+      quote: teamData.data?.profile?.quote ?? "",
+      biography: teamData.data?.profile?.biography ?? "",
+    }),
+    [teamData.data?.profile?.quote, teamData.data?.profile?.biography],
+  );
+
   const {
     register: registerInfo,
     handleSubmit: handleInfoSubmit,
     formState: { isDirty: isInfoDirty },
     reset: resetInfo,
-  } = useForm<InfoFormInput>();
-
-  const [isLeaveModalOpen, setIsLeaveModalOpen] = useState<boolean>(false);
-
-  const teamData = useUserTeam({ episodeId });
-  const teamRatingHistory = useUserRatingHistory({ episodeId });
+  } = useForm<InfoFormInput>({
+    values: teamInfoValues,
+  });
 
   const updateTeam = useUpdateTeam(
     {
@@ -63,6 +73,7 @@ const MyTeam: React.FC = () => {
     queryClient,
     () => {
       setIsLeaveModalOpen(false);
+      resetInfo({ quote: "", biography: "" });
     },
   );
 
@@ -74,7 +85,7 @@ const MyTeam: React.FC = () => {
         biography: data.biography,
       },
     });
-    resetInfo();
+    resetInfo(data);
   };
 
   const onLeaveTeam: EventHandler<React.MouseEvent<HTMLButtonElement>> = (
@@ -137,15 +148,10 @@ const MyTeam: React.FC = () => {
                   label="Join key"
                   value={teamData.data.join_key}
                 />
-                <Input
-                  label="Team quote"
-                  {...registerInfo("quote")}
-                  defaultValue={teamData.data.profile?.quote}
-                />
+                <Input label="Team quote" {...registerInfo("quote")} />
                 <TextArea
                   label="Team biography"
                   {...registerInfo("biography")}
-                  defaultValue={teamData.data.profile?.biography}
                 />
                 <Button
                   className="mt-2"
